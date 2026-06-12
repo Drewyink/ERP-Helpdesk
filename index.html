@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERP Help Desk Ticket Board · Echolink Solutions</title>
+<style>
+  :root{
+    /* Echolink brand */
+    --orange:#E2611E; --orange-d:#C9531A; --orange-soft:#F3C9A8;
+    --navy:#1B1F3B; --navy-2:#262B52; --steel:#3A4068;
+    --cream:#F4F1EA; --paper:#EFECE3; --white:#FFFFFF; --ink:#23262F;
+    --grey:#6A6E7A; --line:#D9D3C7;
+    --new:#3A4068; --prog:#E2611E; --done:#2F7D4F;
+    --mfg:#6E59C7; --retail:#1F8A87; --health:#C0436B;
+    --shadow:0 10px 30px rgba(27,31,59,.12); --shadow-sm:0 2px 10px rgba(27,31,59,.08);
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; background:var(--paper); color:var(--ink);
+    font-family:"Segoe UI",-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif; line-height:1.5;}
+  h1,h2,h3{font-family:"Segoe UI Semibold","Segoe UI",Helvetica,Arial,sans-serif;}
+
+  /* ===== TOP BAR ===== */
+  .topbar{background:var(--navy); color:#fff; border-bottom:4px solid var(--orange);
+    padding:12px 22px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+  .brand{display:flex; align-items:center; gap:13px;}
+  .brand svg{height:40px; width:auto; display:block;}
+  .brand-logo{height:46px; width:auto; display:block; border-radius:8px; background:#F4F1EA; padding:5px 10px;
+    box-shadow:0 2px 8px rgba(0,0,0,.2);}
+  .topbar .actions{display:flex; gap:10px; align-items:center; flex-wrap:wrap;}
+  .name-input{border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.12); color:#fff;
+    border-radius:9px; padding:11px 14px; font:inherit; font-size:.9rem; width:160px;}
+  .name-input::placeholder{color:#b9bdd1;}
+  .name-input:focus{outline:none; border-color:var(--orange); background:rgba(255,255,255,.18);}
+  .bc-btn{background:linear-gradient(135deg,var(--orange),var(--orange-d)); color:#fff; font-weight:700;
+    border:none; border-radius:9px; padding:11px 18px; cursor:pointer; text-decoration:none; font-size:.92rem; transition:.18s;}
+  .bc-btn:hover{transform:translateY(-1px); box-shadow:0 6px 16px rgba(226,97,30,.45);}
+  .reset-btn{background:rgba(255,255,255,.1); color:#fff; border:1px solid rgba(255,255,255,.25);
+    border-radius:9px; padding:11px 16px; cursor:pointer; font:inherit; font-weight:600; font-size:.86rem;}
+  .reset-btn:hover{background:rgba(255,255,255,.18);}
+
+  /* live indicator */
+  .live{display:inline-flex; align-items:center; gap:7px; font-size:.8rem; font-weight:700; color:#fff;
+    background:rgba(255,255,255,.1); border-radius:20px; padding:7px 13px;}
+  .live .pulse{width:9px; height:9px; border-radius:50%; background:#9aa0bf;}
+  .live.on .pulse{background:#46d17f; box-shadow:0 0 0 0 rgba(70,209,127,.6); animation:pulse 1.8s infinite;}
+  .live.off .pulse{background:#e0673c;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(70,209,127,.6);}70%{box-shadow:0 0 0 8px rgba(70,209,127,0);}100%{box-shadow:0 0 0 0 rgba(70,209,127,0);}}
+
+  /* ===== SUB HEADER ===== */
+  .subhead{max-width:1240px; margin:0 auto; padding:22px 22px 6px;}
+  .subhead h1{margin:0 0 6px; font-size:1.5rem; color:var(--navy);}
+  .subhead p{margin:0; color:var(--grey); max-width:780px; font-size:.96rem;}
+  .subhead strong{color:var(--navy);}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin-top:14px; font-size:.82rem;}
+  .legend span{display:inline-flex; align-items:center; gap:7px; color:var(--steel); font-weight:600;}
+  .dot{width:11px; height:11px; border-radius:3px;}
+  .d-mfg{background:var(--mfg);} .d-retail{background:var(--retail);} .d-health{background:var(--health);}
+
+  .filters{max-width:1240px; margin:0 auto; padding:12px 22px 0; display:flex; gap:8px; flex-wrap:wrap;}
+  .filt{background:var(--white); border:1px solid var(--line); border-radius:20px; padding:7px 15px; cursor:pointer;
+    font:inherit; font-size:.85rem; font-weight:600; color:var(--steel); transition:.15s;}
+  .filt:hover{border-color:var(--orange);}
+  .filt.active{background:var(--navy); color:#fff; border-color:var(--navy);}
+
+  .progwrap{max-width:1240px; margin:0 auto; padding:14px 22px 0;}
+  .progbox{background:var(--white); border:1px solid var(--line); border-radius:12px; padding:14px 18px; display:flex; align-items:center; gap:16px; box-shadow:var(--shadow-sm);}
+  .progbox .label{font-weight:700; color:var(--navy); font-size:.92rem; white-space:nowrap;}
+  .bar{flex:1; height:11px; background:var(--cream); border-radius:20px; overflow:hidden;}
+  .bar > div{height:100%; width:0; background:linear-gradient(90deg,var(--orange),var(--done)); transition:width .4s;}
+  .progbox .pct{font-weight:800; color:var(--done); font-size:1rem; white-space:nowrap;}
+
+  /* ===== BOARD ===== */
+  .board{max-width:1240px; margin:0 auto; padding:18px 22px 60px;
+    display:grid; grid-template-columns:repeat(3,1fr); gap:16px; align-items:start;}
+  .col{background:#E7E2D7; border:1px solid var(--line); border-radius:14px; min-height:220px; display:flex; flex-direction:column;}
+  .col-head{padding:14px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; justify-content:space-between; border-radius:14px 14px 0 0;}
+  .col-new .col-head{background:linear-gradient(135deg,#e9e9f2,#dcdcec);}
+  .col-prog .col-head{background:linear-gradient(135deg,#fbe3d3,#f7d2ba);}
+  .col-done .col-head{background:linear-gradient(135deg,#dcefe3,#cbe6d5);}
+  .col-head h2{margin:0; font-size:1rem; display:flex; align-items:center; gap:9px; color:var(--navy);}
+  .col-head .ic{width:12px; height:12px; border-radius:50%;}
+  .col-new .ic{background:var(--new);} .col-prog .ic{background:var(--prog);} .col-done .ic{background:var(--done);}
+  .count{background:rgba(27,31,59,.1); color:var(--navy); border-radius:20px; padding:2px 10px; font-size:.8rem; font-weight:700;}
+  .col-body{padding:12px; display:flex; flex-direction:column; gap:11px; flex:1; min-height:120px; transition:background .15s;}
+  .col-body.drag-over{background:rgba(226,97,30,.08); outline:2px dashed var(--orange); outline-offset:-6px; border-radius:10px;}
+
+  /* ===== TICKET CARD ===== */
+  .ticket{background:var(--white); border:1px solid var(--line); border-radius:11px; padding:14px 15px;
+    box-shadow:var(--shadow-sm); cursor:grab; border-left:5px solid var(--orange); transition:.15s; position:relative;}
+  .ticket:hover{box-shadow:var(--shadow); transform:translateY(-2px);}
+  .ticket:active{cursor:grabbing;}
+  .ticket.dragging{opacity:.45; transform:rotate(1.5deg);}
+  .ticket.mfg{border-left-color:var(--mfg);} .ticket.retail{border-left-color:var(--retail);} .ticket.health{border-left-color:var(--health);}
+  .t-top{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:7px;}
+  .t-id{font-size:.72rem; font-weight:700; letter-spacing:.05em; color:var(--grey);}
+  .sector{font-size:.66rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:20px; color:#fff;}
+  .sector.mfg{background:var(--mfg);} .sector.retail{background:var(--retail);} .sector.health{background:var(--health);}
+  .t-title{font-weight:700; color:var(--navy); font-size:.98rem; margin:0 0 5px;}
+  .t-body{font-size:.86rem; color:#41434d; margin:0 0 10px;}
+  .t-foot{display:flex; align-items:center; justify-content:space-between; gap:8px;}
+  .prio{font-size:.72rem; font-weight:700; padding:3px 9px; border-radius:6px;}
+  .prio.High{background:#fbe1e3; color:#b4232a;} .prio.Medium{background:#fbedd6; color:#9a6410;} .prio.Low{background:#e7eaf3; color:#3a4068;}
+  .module{font-size:.74rem; color:var(--grey); font-style:italic;}
+  .assignee{display:flex; align-items:center; gap:8px; margin-top:11px; padding-top:10px; border-top:1px dashed var(--line);}
+  .who{display:flex; align-items:center; gap:7px; flex:1; min-width:0;}
+  .avatar{flex:0 0 24px; height:24px; border-radius:50%; background:var(--orange); color:#fff;
+    display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; text-transform:uppercase;}
+  .who .nm{font-size:.82rem; font-weight:600; color:var(--navy); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .who .unassigned{font-size:.8rem; color:var(--grey); font-style:italic;}
+  .assign-btn{border:1px solid var(--orange); background:#fff; color:var(--orange-d); border-radius:7px;
+    padding:5px 11px; font:inherit; font-size:.76rem; font-weight:700; cursor:pointer; transition:.15s; white-space:nowrap;}
+  .assign-btn:hover{background:var(--orange); color:#fff;}
+  .assign-btn.unassign{border-color:var(--line); color:var(--grey);}
+  .assign-btn.unassign:hover{background:var(--grey); color:#fff; border-color:var(--grey);}
+  .t-move{display:flex; gap:6px; margin-top:11px;}
+  .mv{flex:1; border:1px solid var(--line); background:var(--cream); color:var(--steel); border-radius:7px;
+    padding:7px; font:inherit; font-size:.78rem; font-weight:600; cursor:pointer; transition:.15s;}
+  .mv:hover{background:#ece6da; border-color:var(--orange);}
+  .mv.done{background:#dcefe3; color:var(--done);} .mv.done:hover{background:#cbe6d5;}
+  .empty{color:var(--grey); font-size:.85rem; text-align:center; padding:24px 10px; font-style:italic;}
+
+  .footer{text-align:center; color:var(--grey); font-size:.82rem; padding:26px 20px 50px;}
+  .footer strong{color:var(--navy);}
+
+  @media (max-width:880px){ .board{grid-template-columns:1fr;} .col{min-height:auto;} }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important;}}
+  *:focus-visible{outline:3px solid var(--orange); outline-offset:2px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <!-- Echolink logo (exact file provided) -->
+    <img class="brand-logo" src="data:image/jpeg;base64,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" alt="Echolink Solutions">
+  </div>
+  <div class="actions">
+    <span class="live off" id="liveBadge"><span class="pulse"></span><span id="liveText">Connecting…</span></span>
+    <input id="nameInput" class="name-input" type="text" placeholder="Your name" autocomplete="name" maxlength="28">
+    <a class="bc-btn" href="https://businesscentral.dynamics.com/6ca779b4-c9ad-4665-aca2-24109744eafe/Test" target="_blank" rel="noopener">Open Business Central →</a>
+    <button class="reset-btn" id="resetBtn" title="Instructor only">Reset board (instructor)</button>
+  </div>
+</div>
+
+<div class="subhead">
+  <h1>Pick up a ticket. Resolve it in Business Central.</h1>
+  <p>You are the ERP help desk analyst. Enter your name, then claim a ticket and drag it from <strong>New</strong> to <strong>In Progress</strong>. Open the Business Central test environment to do the work, then drag it to <strong>Done</strong> when resolved. The board is shared live — everyone sees the same tickets update in real time.</p>
+  <div class="legend">
+    <span><span class="dot d-mfg"></span> Manufacturing</span>
+    <span><span class="dot d-retail"></span> Retail</span>
+    <span><span class="dot d-health"></span> Healthcare</span>
+  </div>
+</div>
+
+<div class="filters" id="filters">
+  <button class="filt active" data-f="all">All sectors</button>
+  <button class="filt" data-f="mfg">Manufacturing</button>
+  <button class="filt" data-f="retail">Retail</button>
+  <button class="filt" data-f="health">Healthcare</button>
+</div>
+
+<div class="progwrap">
+  <div class="progbox">
+    <span class="label">Tickets resolved</span>
+    <div class="bar"><div id="barFill"></div></div>
+    <span class="pct" id="pctText">0 / 30</span>
+  </div>
+</div>
+
+<div class="board">
+  <div class="col col-new">
+    <div class="col-head"><h2><span class="ic"></span> New</h2><span class="count" id="count-new">0</span></div>
+    <div class="col-body" id="col-new" data-col="new"></div>
+  </div>
+  <div class="col col-prog">
+    <div class="col-head"><h2><span class="ic"></span> In Progress</h2><span class="count" id="count-prog">0</span></div>
+    <div class="col-body" id="col-prog" data-col="prog"></div>
+  </div>
+  <div class="col col-done">
+    <div class="col-head"><h2><span class="ic"></span> Done</h2><span class="count" id="count-done">0</span></div>
+    <div class="col-body" id="col-done" data-col="done"></div>
+  </div>
+</div>
+
+<div class="footer">
+  <strong>Echolink Solutions</strong> · ERP Training Lab — shared live ticket board for Microsoft Dynamics 365 Business Central.<br>
+  Only the instructor can reset the board.
+</div>
+
+<!-- Supabase client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* =========================================================
+   1) CONFIG — paste your two Supabase values between the quotes
+   ========================================================= */
+const SUPABASE_URL  = "PASTE_YOUR_PROJECT_URL_HERE";        // e.g. https://abcd1234.supabase.co
+const SUPABASE_ANON = "PASTE_YOUR_ANON_PUBLIC_KEY_HERE";    // the long anon/public key
+
+const BC_URL = "https://businesscentral.dynamics.com/6ca779b4-c9ad-4665-aca2-24109744eafe/Test";
+const INSTRUCTOR_CODE = "echolink2026";   // change to your own instructor code
+
+/* =========================================================
+   2) TICKETS (30)
+   ========================================================= */
+const TICKETS = [
+  // MANUFACTURING
+  {id:"MFG-101", sector:"mfg", prio:"High", module:"User & Access", title:"Password reset for production user", body:"A shop-floor user is locked out and cannot sign in to Business Central before the morning shift. Reset their access and confirm they can log in."},
+  {id:"MFG-102", sector:"mfg", prio:"Medium", module:"Sales", title:"Can't find a sample sales order", body:"A new planner can't locate an existing sales order to review. Show them how to find the Sales Orders list and open a sample order."},
+  {id:"MFG-103", sector:"mfg", prio:"High", module:"Inventory", title:"Item shows wrong quantity on hand", body:"The on-hand quantity for an item doesn't match the physical count. Locate the item card and review its inventory and entries."},
+  {id:"MFG-104", sector:"mfg", prio:"Medium", module:"Production / BOM", title:"Create a new production BOM", body:"Engineering needs a new production bill of materials set up for an item. Create a production BOM and add components."},
+  {id:"MFG-105", sector:"mfg", prio:"High", module:"Purchasing", title:"Posted purchase receipt not visible", body:"A receiver says a posted purchase receipt isn't showing. Find the Posted Purchase Receipts list and confirm the receipt posted."},
+  {id:"MFG-106", sector:"mfg", prio:"Medium", module:"Vendors", title:"Add a new vendor record", body:"Procurement onboarded a new raw-material supplier. Create a new vendor card with name, address, and payment terms."},
+  {id:"MFG-107", sector:"mfg", prio:"Low", module:"Items", title:"Update item unit cost", body:"A component's standard cost changed. Open the item card and update the unit cost field."},
+  {id:"MFG-108", sector:"mfg", prio:"High", module:"Production", title:"Released production order won't show", body:"A supervisor can't find a released production order. Open the Released Production Orders list and locate the order."},
+  {id:"MFG-109", sector:"mfg", prio:"Medium", module:"Reporting", title:"Run an inventory valuation report", body:"Finance asked for current inventory value. Run the Inventory Valuation report for the requested date range."},
+  {id:"MFG-110", sector:"mfg", prio:"Low", module:"Personalization", title:"Add a field to a user's list view", body:"A planner wants the 'Shipment Date' column visible on the Sales Orders list. Use Personalize to add the column."},
+  // RETAIL
+  {id:"RET-201", sector:"retail", prio:"High", module:"User & Access", title:"Password reset for store manager", body:"A store manager can't sign in. Reset their password / access and verify they can open Business Central."},
+  {id:"RET-202", sector:"retail", prio:"Medium", module:"Sales", title:"Find and review a sample sales invoice", body:"A cashier-lead needs to see a posted sales invoice. Open the Posted Sales Invoices list and review a sample invoice."},
+  {id:"RET-203", sector:"retail", prio:"High", module:"Inventory", title:"Item out of stock but shows available", body:"A SKU reads available online but the shelf is empty. Open the item card and check inventory and reorder details."},
+  {id:"RET-204", sector:"retail", prio:"Medium", module:"Customers", title:"Create a new customer account", body:"A wholesale customer signed up. Create a new customer card with billing details and payment terms."},
+  {id:"RET-205", sector:"retail", prio:"Medium", module:"Sales / Pricing", title:"Set up a special price for an item", body:"A promotion needs a special price on a product. Configure a sales price for the item in the price list."},
+  {id:"RET-206", sector:"retail", prio:"High", module:"Sales Orders", title:"Create a new sales order", body:"A customer placed a phone order. Create a new sales order, add the customer and item lines, and review it."},
+  {id:"RET-207", sector:"retail", prio:"Medium", module:"Returns", title:"Process a sales return / credit memo", body:"A customer returned an item. Create a sales credit memo to process the refund."},
+  {id:"RET-208", sector:"retail", prio:"Low", module:"Items", title:"Add a new item to the catalog", body:"A new product arrived. Create an item card with description, unit price, and unit of measure."},
+  {id:"RET-209", sector:"retail", prio:"Medium", module:"Purchasing", title:"Create a purchase order to restock", body:"A best-seller is low. Create a purchase order to the vendor to replenish the item."},
+  {id:"RET-210", sector:"retail", prio:"Low", module:"Reporting", title:"Run a customer sales report", body:"A manager wants sales by customer. Run the Customer / Sales report for the requested period."},
+  // HEALTHCARE
+  {id:"HLT-301", sector:"health", prio:"High", module:"User & Access", title:"Password reset for billing clerk", body:"A billing clerk is locked out before claims deadline. Reset their access and confirm sign-in."},
+  {id:"HLT-302", sector:"health", prio:"High", module:"User & Access", title:"User can't access a billing area", body:"A user reports they can't open a finance/billing area. Review their user record and permission set assignment."},
+  {id:"HLT-303", sector:"health", prio:"Medium", module:"Vendors", title:"Add a new medical supply vendor", body:"Supply chain added a vendor. Create a vendor card for the medical supplier with terms."},
+  {id:"HLT-304", sector:"health", prio:"High", module:"Purchasing", title:"Supply purchase order didn't generate", body:"A reorder didn't create a PO. Create a purchase order for the supply items the department needs."},
+  {id:"HLT-305", sector:"health", prio:"Medium", module:"Items", title:"Set a reorder point on a supply item", body:"A critical supply keeps running out. Open the item card and set the reorder point / planning fields."},
+  {id:"HLT-306", sector:"health", prio:"High", module:"Finance", title:"Post a service charge to a customer", body:"A charge needs to post to a patient/customer account. Create and post a sales invoice for the service line."},
+  {id:"HLT-307", sector:"health", prio:"Medium", module:"Chart of Accounts", title:"Find a G/L account", body:"Finance needs to confirm an account. Open the Chart of Accounts and locate the requested G/L account."},
+  {id:"HLT-308", sector:"health", prio:"Low", module:"Customers", title:"Update a customer's address", body:"A patient/customer moved. Open the customer card and update the address details."},
+  {id:"HLT-309", sector:"health", prio:"Medium", module:"Reporting", title:"Run an aged accounts receivable report", body:"Finance wants outstanding balances. Run the Aged Accounts Receivable report."},
+  {id:"HLT-310", sector:"health", prio:"Low", module:"Personalization", title:"Set a user's Role Center / home", body:"A new hire's home screen is wrong for their job. Help them change the Role Center to the right role."},
+];
+
+const COLS = ["new","prog","done"];
+let state = {};        // id -> {col, by}
+let myName = "";
+let activeFilter = "all";
+let sb = null;         // supabase client
+let online = false;
+
+/* ===== helpers ===== */
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s==null?'':s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function secLabel(s){ return s==="mfg"?"Manufacturing":s==="retail"?"Retail":"Healthcare"; }
+function setLive(on, txt){
+  const b=$("#liveBadge"); b.className="live "+(on?"on":"off");
+  $("#liveText").textContent = txt || (on?"Live":"Offline");
+  online = on;
+}
+
+/* ===== init local default state ===== */
+function defaultState(){ const s={}; TICKETS.forEach(t=> s[t.id]={col:"new", by:""}); return s; }
+
+/* =========================================================
+   SUPABASE: connect, load, subscribe, write
+   ========================================================= */
+async function connect(){
+  state = defaultState();
+  if(!window.supabase || SUPABASE_URL.startsWith("PASTE_")){
+    setLive(false, "Demo (not connected)");
+    render();
+    return; // runs as a local demo until config is filled in
+  }
+  try{
+    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    await ensureSeed();
+    await loadAll();
+    subscribe();
+    setLive(true, "Live");
+  }catch(e){
+    console.error(e);
+    setLive(false, "Offline");
+    render();
+  }
+}
+
+// Seed the 30 rows once if the table is empty
+async function ensureSeed(){
+  const { data, error } = await sb.from("board_tickets").select("id");
+  if(error) throw error;
+  if(!data || data.length===0){
+    const rows = TICKETS.map(t=>({ id:t.id, col:"new", assigned_to:"" }));
+    const { error:e2 } = await sb.from("board_tickets").insert(rows);
+    if(e2) throw e2;
+  }
+}
+
+async function loadAll(){
+  const { data, error } = await sb.from("board_tickets").select("*");
+  if(error) throw error;
+  state = defaultState();
+  (data||[]).forEach(r=>{ if(state[r.id]) state[r.id]={col:r.col||"new", by:r.assigned_to||""}; });
+  render();
+}
+
+function subscribe(){
+  sb.channel("board")
+    .on("postgres_changes", { event:"*", schema:"public", table:"board_tickets" }, payload=>{
+      const r = payload.new;
+      if(r && state[r.id]){ state[r.id]={col:r.col||"new", by:r.assigned_to||""}; render(); }
+    })
+    .subscribe(status=>{ setLive(status==="SUBSCRIBED", status==="SUBSCRIBED"?"Live":"Connecting…"); });
+}
+
+async function writeTicket(id){
+  const t = state[id];
+  // optimistic UI already updated; push to DB
+  if(sb && online!==null && !SUPABASE_URL.startsWith("PASTE_")){
+    const { error } = await sb.from("board_tickets").update({ col:t.col, assigned_to:t.by, updated_at:new Date().toISOString() }).eq("id", id);
+    if(error) console.error(error);
+  }
+}
+async function writeAll(){
+  if(sb && !SUPABASE_URL.startsWith("PASTE_")){
+    const rows = TICKETS.map(t=>({ id:t.id, col:state[t.id].col, assigned_to:state[t.id].by }));
+    const { error } = await sb.from("board_tickets").upsert(rows);
+    if(error) console.error(error);
+  }
+}
+
+/* =========================================================
+   RENDER
+   ========================================================= */
+function render(){
+  COLS.forEach(c=> $("#col-"+c).innerHTML="");
+  const counts={new:0,prog:0,done:0};
+  TICKETS.forEach(t=>{
+    const col=(state[t.id]&&state[t.id].col)||"new";
+    counts[col]++;
+    if(activeFilter!=="all" && t.sector!==activeFilter) return;
+    $("#col-"+col).appendChild(card(t,col));
+  });
+  COLS.forEach(c=>{
+    $("#count-"+c).textContent=counts[c];
+    const body=$("#col-"+c);
+    if(!body.children.length){
+      const e=document.createElement("div"); e.className="empty";
+      e.textContent = c==="new" ? "No tickets here." : (c==="prog"?"Drag a ticket here when you start it.":"Resolved tickets land here.");
+      body.appendChild(e);
+    }
+  });
+  const done=counts.done, total=TICKETS.length;
+  $("#barFill").style.width=(done/total*100)+"%";
+  $("#pctText").textContent=done+" / "+total;
+}
+
+function card(t,col){
+  const el=document.createElement("div");
+  el.className="ticket "+t.sector; el.draggable=true; el.dataset.id=t.id;
+  const by=(state[t.id]&&state[t.id].by)||"";
+  const who = by
+    ? `<span class="avatar">${esc(by.trim().charAt(0))}</span><span class="nm" title="${esc(by)}">${esc(by)}</span>`
+    : `<span class="unassigned">Unassigned</span>`;
+  const assignBtn = by
+    ? `<button class="assign-btn unassign" data-act="unassign">Unassign</button>`
+    : `<button class="assign-btn" data-act="assign">Assign to me</button>`;
+  el.innerHTML=`
+    <div class="t-top"><span class="t-id">${t.id}</span><span class="sector ${t.sector}">${secLabel(t.sector)}</span></div>
+    <p class="t-title">${esc(t.title)}</p>
+    <p class="t-body">${esc(t.body)}</p>
+    <div class="t-foot"><span class="prio ${t.prio}">${t.prio}</span><span class="module">${esc(t.module)}</span></div>
+    <div class="assignee"><span class="who">${who}</span>${assignBtn}</div>
+    <div class="t-move">${moveButtons(col)}</div>`;
+  el.addEventListener("dragstart",e=>{ el.classList.add("dragging"); e.dataTransfer.setData("text/plain",t.id); e.dataTransfer.effectAllowed="move"; });
+  el.addEventListener("dragend",()=>el.classList.remove("dragging"));
+  el.querySelectorAll(".mv").forEach(b=> b.addEventListener("click",()=>moveTo(t.id,b.dataset.to)));
+  el.querySelector(".assign-btn").addEventListener("click",()=>{
+    const act=el.querySelector(".assign-btn").dataset.act;
+    if(act==="assign") assign(t.id); else unassign(t.id);
+  });
+  return el;
+}
+function moveButtons(col){
+  if(col==="new") return `<button class="mv" data-to="prog">Start →</button>`;
+  if(col==="prog") return `<button class="mv" data-to="new">← Back</button><button class="mv done" data-to="done">Resolve ✓</button>`;
+  return `<button class="mv" data-to="prog">↩ Reopen</button>`;
+}
+
+/* ===== actions ===== */
+function moveTo(id,col){
+  state[id].col=col;
+  if(col==="prog" && !state[id].by && myName) state[id].by=myName;
+  render(); writeTicket(id);
+}
+function assign(id){
+  let name=myName;
+  if(!name){
+    name=(prompt("Enter your name to assign this ticket:")||"").trim();
+    if(!name) return;
+    myName=name; const inp=$("#nameInput"); if(inp) inp.value=name;
+  }
+  state[id].by=name; render(); writeTicket(id);
+}
+function unassign(id){ state[id].by=""; render(); writeTicket(id); }
+
+/* ===== drag/drop ===== */
+COLS.forEach(c=>{
+  const body=$("#col-"+c);
+  body.addEventListener("dragover",e=>{ e.preventDefault(); body.classList.add("drag-over"); });
+  body.addEventListener("dragleave",()=>body.classList.remove("drag-over"));
+  body.addEventListener("drop",e=>{ e.preventDefault(); body.classList.remove("drag-over"); const id=e.dataTransfer.getData("text/plain"); if(id) moveTo(id,c); });
+});
+
+/* ===== filters ===== */
+document.querySelectorAll(".filt").forEach(b=> b.onclick=()=>{
+  document.querySelectorAll(".filt").forEach(x=>x.classList.remove("active"));
+  b.classList.add("active"); activeFilter=b.dataset.f; render();
+});
+
+/* ===== name ===== */
+$("#nameInput").addEventListener("input", ()=>{ myName=$("#nameInput").value.trim(); });
+
+/* ===== instructor reset ===== */
+$("#resetBtn").onclick=()=>{
+  const entry=prompt("Instructor code required to reset the shared board:");
+  if(entry===null) return;
+  if(entry.trim()!==INSTRUCTOR_CODE){ alert("Incorrect code. Only the instructor can reset the board."); return; }
+  if(confirm("Reset the SHARED board for everyone? All tickets move back to New and assignments are cleared.")){
+    TICKETS.forEach(t=>{ state[t.id]={col:"new", by:""}; });
+    render(); writeAll();
+  }
+};
+
+/* ===== boot ===== */
+connect();
+</script>
+</body>
+</html>
